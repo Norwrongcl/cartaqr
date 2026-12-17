@@ -12,7 +12,7 @@ export function Home() {
   const steps = [
     { to: "/panel/diseno", t: "Datos del local y logo", d: "Nombre, logo, tipografía y colores.", done: !!r.logo_image_id || !!r.profile.tagline },
     { to: "/panel/carta", t: "Carga tus platos", d: items ? `${items} plato${items === 1 ? "" : "s"} en la carta.` : "Crea categorías y agrega platos con precio y foto.", done: items > 0 },
-    { to: "/panel/publicar", t: "Revisa y publica", d: r.published_at ? `Publicada ${formatDateTime(r.published_at)}${r.has_unpublished_changes ? " · hay cambios sin publicar" : ""}.` : "Mira la vista previa y presiona «Publicar».", done: !!r.published_at && !r.has_unpublished_changes },
+    { to: "/panel/publicar", t: "Revisa y publica", d: r.published_at ? `Publicada ${formatDateTime(r.published_at)}${r.has_unpublished_changes ? " · hay cambios sin publicar" : ""}` : "Mira la vista previa y presiona «Publicar».", done: !!r.published_at && !r.has_unpublished_changes },
     { to: "/panel/dominio", t: "Conecta tu dominio", d: r.public_url ? (r.public_url_ready_at ? `Lista: ${r.public_url}` : `Falta verificar ${r.public_url}`) : "Por ejemplo carta.tulocal.cl. Mientras tanto usa la URL de prueba.", done: !!r.public_url_ready_at },
     { to: "/panel/qr", t: "Descarga e imprime el QR", d: r.public_url_ready_at ? "Tu QR definitivo está listo." : "Se habilita cuando el dominio esté verificado.", done: false },
   ];
