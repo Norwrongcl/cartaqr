@@ -1,0 +1,32 @@
+{
+  // CartaQR Community: se instala en la cuenta de Cloudflare del restaurante con el botón «Deploy to Cloudflare».
+  // Solo usa planes gratuitos (Workers Free + D1 Free). La base de datos se crea al desplegar y el propio
+  // Worker la inicializa en la primera visita (src/server/schema.ts): no hace falta terminal.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cartaqr",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cartaqr-db"
+    }
+  ],
+  // Limpieza diaria de fotos sin uso y sesiones vencidas.
+  "triggers": { "crons": ["30 7 * * *"] },
+  "vars": {
+    "EDITION": "community",
+    "APP_NAME": "CartaQR",
+    "PRODUCT_URL": "https://trusttechsolutions.cl/cartaqr"
+  }
+  // Secreto SETUP_CODE: lo pide el botón de despliegue (ver .dev.vars.example). Protege la creación de la cuenta del dueño.
+}

@@ -1,0 +1,3 @@
+# Clave de instalación: invéntala (mínimo 8 caracteres) y guárdala. La pantalla «Crear cuenta del dueño»
+# te la pedirá la primera vez, y sirve para recuperar el acceso si olvidas tu contraseña.
+SETUP_CODE=

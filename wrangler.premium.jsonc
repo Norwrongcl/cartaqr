@@ -1,0 +1,45 @@
+{
+  // CartaQR Premium: alojado por TrustTech. Multi-local; cada dueño solo ve y edita su propio local.
+  // Despliegue: npm run deploy:premium  (ver docs/PREMIUM.md)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cartaqr-premium",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cartaqr-premium-db"
+      // Tras `npx wrangler d1 create cartaqr-premium-db`, agrega aquí "database_id".
+    }
+  ],
+  // Panel en un dominio de TrustTech y comodín para los dominios de los restaurantes (Cloudflare for SaaS).
+  // Descomenta cuando la zona y el fallback origin estén listos (docs/PREMIUM.md):
+  // "routes": [
+  //   { "pattern": "cartaqr.trusttechsolutions.cl", "custom_domain": true },
+  //   { "pattern": "*/*", "zone_name": "trusttechsolutions.cl" }
+  // ],
+  "triggers": { "crons": ["30 7 * * *"] },
+  "vars": {
+    "EDITION": "premium",
+    "APP_NAME": "CartaQR",
+    "APP_HOST": "cartaqr.trusttechsolutions.cl",
+    "ADMIN_EMAILS": "admin@trusttechsolutions.cl",
+    "PRODUCT_URL": "https://cartaqr.trusttechsolutions.cl",
+    "COMMUNITY_URL": "https://github.com/Norwrongcl/cartaqr",
+    "SAAS_CNAME_TARGET": "cartas.trusttechsolutions.cl",
+    "CONTACT_EMAIL": "contacto@trusttechsolutions.cl",
+    "CONTACT_WHATSAPP": "",
+    "PRICE_CLP": "4990"
+  }
+  // Secretos: AUTH_PEPPER (obligatorio). Opcionales para automatizar dominios: CF_API_TOKEN (permiso
+  // «SSL and Certificates Write» en la zona) y CF_ZONE_ID.
+}

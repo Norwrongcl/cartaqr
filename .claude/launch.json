@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "cartaqr-community", "runtimeExecutable": "npx", "runtimeArgs": ["wrangler", "dev", "--port", "8787", "--ip", "127.0.0.1"], "port": 8787, "url": "http://localhost:8787" },
+    { "name": "cartaqr-premium", "runtimeExecutable": "npx", "runtimeArgs": ["wrangler", "dev", "-c", "wrangler.premium.jsonc", "--port", "8788", "--ip", "127.0.0.1", "--persist-to", ".wrangler/premium"], "port": 8788, "url": "http://localhost:8788" }
+  ]
+}

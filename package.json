@@ -1,0 +1,49 @@
+{
+  "name": "cartaqr",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CartaQR de TrustTech Solutions: tu carta en tu propio dominio. Cambia los precios cuando quieras y conserva el mismo QR.",
+  "cloudflare": {
+    "bindings": {
+      "SETUP_CODE": {
+        "description": "Clave de instalación (invéntala, mínimo 8 caracteres). Te la pedirá la pantalla «Crear cuenta del dueño» la primera vez que entres al panel. Así nadie más puede tomar tu carta antes que tú."
+      }
+    }
+  },
+  "scripts": {
+    "dev": "npm run build && wrangler dev",
+    "dev:premium": "npm run build && wrangler dev -c wrangler.premium.jsonc --port 8788",
+    "dev:web": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "test": "vitest run",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:premium": "npm run typecheck && npm test && npm run build && wrangler deploy -c wrangler.premium.jsonc"
+  },
+  "dependencies": {
+    "hono": "^4.13.20",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261123.1",
+    "@tanstack/react-query": "^5.108.3",
+    "@types/node": "^26.6.6",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1",
+    "wrangler": "^4.166.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261210.1": true,
+    "esbuild@0.28.2": true
+  }
+}
