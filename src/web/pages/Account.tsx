@@ -27,14 +27,14 @@ export function Account() {
   return (
     <>
       <div className="page-head"><h1>Mi cuenta</h1><p className="muted small">{me.data.user.email}</p></div>
-      <section className="card stack">
+      <section className="card stack" style={{ maxWidth: 560 }}>
         <h2>Cambiar contraseña</h2>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
           {err && <div className="error-box" role="alert">{err}</div>}
           <Field label="Contraseña actual">{(p) => <input {...p} className="input" type="password" autoComplete="current-password" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} />}</Field>
           <Field label="Contraseña nueva" hint="Mínimo 12 caracteres.">{(p) => <input {...p} className="input" type="password" autoComplete="new-password" value={f.a} onChange={(e) => setF({ ...f, a: e.target.value })} />}</Field>
           <Field label="Repite la contraseña nueva">{(p) => <input {...p} className="input" type="password" autoComplete="new-password" value={f.b} onChange={(e) => setF({ ...f, b: e.target.value })} />}</Field>
-          <button className="btn btn-dark" disabled={busy}>{busy ? "Guardando…" : "Guardar contraseña"}</button>
+          <div><button className="btn btn-dark" disabled={busy}>{busy ? "Guardando…" : "Guardar contraseña"}</button></div>
         </form>
       </section>
     </>

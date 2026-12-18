@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "../components/icons";
-import { Field, Loading } from "../components/ui";
+import { BrandMark, Field, Loading } from "../components/ui";
 import { postAuth } from "../api";
 import { deriveProof, randomSalt, validatePassword, KDF_ITERATIONS } from "../../shared/password";
 import { formatCLP } from "../../shared/format";
@@ -20,7 +20,7 @@ function Shell({ title, subtitle, children }: { title: string; subtitle?: ReactN
   return (
     <main className="auth-page">
       <div className="auth-card stack">
-        <div className="auth-brand"><span className="brand">Carta<span>QR</span></span><p>Tu carta en tu propio dominio</p></div>
+        <div className="auth-brand"><span className="brand"><BrandMark size={34} /><span>Carta<b>QR</b></span></span><p>Tu carta en tu propio dominio</p></div>
         <section className="card stack">
           <div className="stack-sm"><h1>{title}</h1>{subtitle && <p className="muted">{subtitle}</p>}</div>
           {children}

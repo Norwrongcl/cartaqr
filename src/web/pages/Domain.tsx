@@ -57,91 +57,112 @@ export function DomainPage() {
 
   const example = mode === "path" ? "pepito.cl/carta" : "carta.pepito.cl";
 
+  const hasUrl = !!d.public_url;
+  const stepState = (n: 1 | 2 | 3) => {
+    const done = n === 1 ? hasUrl : n === 2 ? hasUrl && !!d.last_check?.checks.find((c) => c.key === "dns")?.ok : d.ready;
+    const current = !done && (n === 1 || (n === 2 && hasUrl) || (n === 3 && hasUrl));
+    return `step-v${done ? " done" : current ? " current" : ""}`;
+  };
+
   return (
     <>
-      <div className="page-head"><h1>Dominio</h1><p className="muted small">La dirección definitiva es la que irá impresa en el QR. Elígela una vez y no la cambies.</p></div>
+      <div className="page-head">
+        <h1>Dominio</h1>
+        <p className="muted small">La dirección definitiva es la que va impresa en el QR. Elígela una vez y no la cambies.</p>
+      </div>
 
-      <section className="card stack">
-        <h2>Direcciones</h2>
-        <div className="url-box stack-sm">
-          <div className="row"><span className="badge warn">URL de prueba</span><span className="tiny muted">Para revisar y compartir mientras configuras tu dominio. No la imprimas.</span></div>
-          <div className="row nowrap"><a className="mono grow" href={d.test_url} target="_blank" rel="noopener">{d.test_url}</a><CopyButton text={d.test_url} /></div>
+      <section className="card stack-sm" aria-label="Direcciones de tu carta">
+        <div className="url-row">
+          <span className="badge warn">Prueba</span>
+          <a href={d.test_url} target="_blank" rel="noopener" title={d.test_url}>{d.test_url.replace(/^https?:\/\//, "")}</a>
+          <CopyButton text={d.test_url} />
         </div>
-        {d.public_url && (
-          <div className="url-box stack-sm">
-            <div className="row"><span className={`badge ${d.ready ? "ok" : "info"}`}>{d.ready ? "Definitiva · lista para imprimir" : "Definitiva · falta verificar"}</span></div>
-            <div className="row nowrap"><a className="mono grow" href={d.public_url} target="_blank" rel="noopener">{d.public_url}</a><CopyButton text={d.public_url} /></div>
+        {d.public_url ? (
+          <div className="url-row">
+            <span className={`badge ${d.ready ? "ok" : "info"}`}>{d.ready ? "Definitiva · lista" : "Definitiva · sin verificar"}</span>
+            <a href={d.public_url} target="_blank" rel="noopener" title={d.public_url}>{d.public_url.replace(/^https?:\/\//, "")}</a>
+            <CopyButton text={d.public_url} />
           </div>
-        )}
+        ) : <p className="tiny muted">La URL de prueba sirve para revisar y compartir mientras configuras tu dominio. No la imprimas.</p>}
       </section>
 
       {blocked ? (
         <div className="notice warn"><Icon name="alert" /><span>Conectar tu dominio requiere el plan Premium activo. Mientras tanto puedes usar la URL de prueba para revisar tu carta. <Link to="/panel/plan">Cómo contratar</Link></span></div>
       ) : (
-        <section className="card stack">
-          <h2>1. Elige cómo será tu dirección</h2>
-          <div className="option-cards" role="radiogroup" aria-label="Tipo de dirección">
-            <label className="option"><input type="radio" name="mode" checked={mode === "subdomain"} onChange={() => setMode("subdomain")} />
-              <span><strong>Subdominio (recomendado)</strong><br /><span className="small muted">carta.tulocal.cl · lo más simple y no toca tu sitio web.</span></span></label>
-            <label className="option"><input type="radio" name="mode" checked={mode === "path"} onChange={() => setMode("path")} />
-              <span><strong>Una página de tu sitio</strong><br /><span className="small muted">tulocal.cl/carta · configuración asistida; tu sitio debe permitir enrutar esa dirección.</span></span></label>
-            <label className="option"><input type="radio" name="mode" checked={mode === "none"} onChange={() => setMode("none")} />
-              <span><strong>Aún no tengo dominio</strong><br /><span className="small muted">Usa la URL de prueba para previsualizar. Puedes registrar un .cl en nic.cl.</span></span></label>
-          </div>
-          {mode !== "none" ? (
-            <form className="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
-              <Field label="Dirección definitiva" hint={`Ejemplo: ${example}`}>{(p) => <input {...p} className="input" inputMode="url" autoCapitalize="none" autoCorrect="off" value={url} onChange={(e) => setUrl(e.target.value.trim())} placeholder={example} />}</Field>
-              <div className="row">
-                <button className="btn btn-dark" disabled={busy || !url}>{busy ? "Guardando…" : d.public_url ? "Cambiar dirección" : "Guardar dirección"}</button>
-                {d.public_url && <button type="button" className="btn btn-ghost" onClick={() => setConfirmClear(true)}>Quitar</button>}
+        <section className="card">
+          <ol className="steps-v">
+            <li className={stepState(1)}>
+              <span className="marker" aria-hidden="true">{hasUrl ? <Icon name="check" size={16} /> : 1}</span>
+              <div className="body">
+                <div><h2>Elige tu dirección</h2><p className="small muted">Te recomendamos un subdominio: es lo más simple y no toca tu sitio web.</p></div>
+                <div className="option-cards" role="radiogroup" aria-label="Tipo de dirección">
+                  <label className="option"><input type="radio" name="mode" checked={mode === "subdomain"} onChange={() => setMode("subdomain")} />
+                    <span><strong>Subdominio</strong> <span className="badge ok">Recomendado</span><br /><span className="small muted">carta.tulocal.cl</span></span></label>
+                  <label className="option"><input type="radio" name="mode" checked={mode === "path"} onChange={() => setMode("path")} />
+                    <span><strong>Página de tu sitio</strong><br /><span className="small muted">tulocal.cl/carta · tu sitio debe permitir enrutar esa dirección</span></span></label>
+                  <label className="option"><input type="radio" name="mode" checked={mode === "none"} onChange={() => setMode("none")} />
+                    <span><strong>Aún no tengo dominio</strong><br /><span className="small muted">Usa la URL de prueba. Un .cl se registra en nic.cl</span></span></label>
+                </div>
+                {mode !== "none" ? (
+                  <form className="row" style={{ alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); save(); }}>
+                    <Field label="Dirección definitiva" hint={`Ejemplo: ${example}`}>{(p) => <input {...p} className="input" inputMode="url" autoCapitalize="none" autoCorrect="off" value={url} onChange={(e) => setUrl(e.target.value.trim())} placeholder={example} />}</Field>
+                    <div className="row" style={{ marginBottom: 22 }}>
+                      <button className="btn btn-dark" disabled={busy || !url}>{busy ? "Guardando…" : d.public_url ? "Cambiar" : "Guardar"}</button>
+                      {d.public_url && <button type="button" className="btn btn-ghost" onClick={() => setConfirmClear(true)}>Quitar</button>}
+                    </div>
+                  </form>
+                ) : <p className="small">Tu carta ya funciona en la URL de prueba. Cuando tengas dominio, vuelve aquí.</p>}
+                {d.public_url && d.ready && <p className="tiny muted">Si cambias la dirección, los QR ya impresos dejarán de funcionar.</p>}
               </div>
-              {d.public_url && d.ready && <p className="tiny muted">Si cambias la dirección, los QR ya impresos dejarán de funcionar.</p>}
-            </form>
-          ) : <p className="small">Tu carta ya funciona en la URL de prueba. Cuando tengas dominio, vuelve aquí.</p>}
-        </section>
-      )}
+            </li>
 
-      {d.public_url && d.steps.length > 0 && !blocked && (
-        <section className="card stack">
-          <h2>2. Configura tu dominio</h2>
-          <ol className="stack" style={{ paddingLeft: 20, margin: 0 }}>
-            {d.steps.map((s, i) => (
-              <li key={i} className="stack-sm">
-                <strong>{s.title}</strong>
-                {s.body && <p className="small">{s.body}</p>}
-                {s.records && s.records.length > 0 && (
-                  <div className="table-wrap"><table className="records">
-                    <thead><tr><th>Tipo</th><th>Nombre</th><th>Valor</th><th><span className="sr-only">Copiar</span></th></tr></thead>
-                    <tbody>{s.records.map((rec, j) => (
-                      <tr key={j}><td><strong>{rec.type}</strong></td><td className="mono">{rec.name}</td><td className="mono">{rec.value}{rec.note && <div className="tiny muted" style={{ fontFamily: "inherit" }}>{rec.note}</div>}</td><td><CopyButton text={rec.value} /></td></tr>
-                    ))}</tbody>
-                  </table></div>
+            <li className={stepState(2)}>
+              <span className="marker" aria-hidden="true">2</span>
+              <div className="body">
+                <div><h2>Configura tu dominio</h2><p className="small muted">{hasUrl ? "Haz estos cambios donde administras tu dominio (por ejemplo, Cloudflare o NIC Chile)." : "Primero guarda tu dirección."}</p></div>
+                {hasUrl && d.steps.map((s, i) => (
+                  <div key={i} className="stack-sm">
+                    <strong className="small">{s.title}</strong>
+                    {s.body && <p className="small muted">{s.body}</p>}
+                    {s.records && s.records.length > 0 && (
+                      <div className="records-wrap"><table className="records">
+                        <thead><tr><th>Tipo</th><th>Nombre</th><th>Valor</th><th><span className="sr-only">Copiar</span></th></tr></thead>
+                        <tbody>{s.records.map((rec, j) => (
+                          <tr key={j}><td><strong>{rec.type}</strong></td><td className="mono">{rec.name}</td><td className="mono">{rec.value}{rec.note && <div className="tiny muted" style={{ fontFamily: "inherit" }}>{rec.note}</div>}</td><td style={{ width: 1 }}><CopyButton text={rec.value} /></td></tr>
+                        ))}</tbody>
+                      </table></div>
+                    )}
+                    {s.code && <><pre className="code">{s.code}</pre><div><CopyButton text={s.code} label="Copiar código" /></div></>}
+                  </div>
+                ))}
+              </div>
+            </li>
+
+            <li className={stepState(3)}>
+              <span className="marker" aria-hidden="true">{d.ready ? <Icon name="check" size={16} /> : 3}</span>
+              <div className="body">
+                <div className="row between">
+                  <div><h2>Verifica la conexión</h2><p className="small muted">Comprobamos que tu dirección muestre tu carta con HTTPS.</p></div>
+                  {d.last_check && <span className="tiny muted">Última revisión: {formatDateTime(d.last_check.checked_at)}</span>}
+                </div>
+                {hasUrl && !d.published && <div className="notice info small"><Icon name="alert" /><span>Primero <Link to="/panel/publicar">publica tu carta</Link>; si no, la dirección no tendrá nada que mostrar.</span></div>}
+                {d.last_check && (
+                  <ul className="checks">
+                    {d.last_check.checks.map((c) => (
+                      <li key={c.key}>
+                        <span className={`ic ${c.ok === true ? "ok" : c.ok === false ? "bad" : "unk"}`} aria-hidden="true">{c.ok === true ? "✓" : c.ok === false ? "✕" : "?"}</span>
+                        <span className="grow"><strong className="small">{c.label}</strong><span className="sr-only">{c.ok === true ? ": correcto" : c.ok === false ? ": falta" : ": sin datos"}</span><br /><span className="small muted">{c.detail}</span></span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-                {s.code && <><pre className="code">{s.code}</pre><div><CopyButton text={s.code} /></div></>}
-              </li>
-            ))}
+                {hasUrl && <div><button className="btn btn-primary" onClick={verify} disabled={checking}><Icon name="globe" size={16} />{checking ? "Verificando…" : d.last_check ? "Verificar de nuevo" : "Verificar conexión"}</button></div>}
+                {d.ready && (
+                  <div className="notice ok"><Icon name="check" size={20} /><div className="stack-sm"><strong>¡Lista para imprimir!</strong><span>Tu carta responde en {d.public_url}. <Link to="/panel/qr">Descargar el QR definitivo</Link></span></div></div>
+                )}
+              </div>
+            </li>
           </ol>
-        </section>
-      )}
-
-      {d.public_url && !blocked && (
-        <section className="card stack">
-          <div className="row between"><h2>3. Verifica la conexión</h2>{d.last_check && <span className="tiny muted">Última revisión: {formatDateTime(d.last_check.checked_at)}</span>}</div>
-          {!d.published && <div className="notice info small"><Icon name="alert" /><span>Primero <Link to="/panel/publicar">publica tu carta</Link>; si no, la dirección no tendrá nada que mostrar.</span></div>}
-          {d.last_check && (
-            <ul className="checks">
-              {d.last_check.checks.map((c) => (
-                <li key={c.key}>
-                  <span className={`ic ${c.ok === true ? "ok" : c.ok === false ? "bad" : "unk"}`} aria-hidden="true">{c.ok === true ? "✓" : c.ok === false ? "✕" : "?"}</span>
-                  <span><strong>{c.label}</strong><span className="sr-only">{c.ok === true ? ": correcto" : c.ok === false ? ": falta" : ": sin datos"}</span><br /><span className="small muted">{c.detail}</span></span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <button className="btn btn-primary" onClick={verify} disabled={checking}><Icon name="globe" />{checking ? "Verificando…" : "Verificar conexión"}</button>
-          {d.ready && (
-            <div className="notice ok"><Icon name="check" size={22} /><div className="stack-sm"><strong>¡Lista para imprimir!</strong><span>Tu carta responde en {d.public_url}. Ya puedes descargar el QR definitivo.</span><Link to="/panel/qr">Ir al código QR →</Link></div></div>
-          )}
         </section>
       )}
       {confirmClear && <Confirm danger title="Quitar dirección definitiva" confirmLabel="Quitar" onClose={() => setConfirmClear(false)} onConfirm={clear}

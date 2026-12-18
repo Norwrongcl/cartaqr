@@ -26,6 +26,8 @@ export function Design() {
   if (!r || !profile || !theme) return <Loading />;
 
   const canHide = r.edition === "premium" && r.status === "active";
+  const dirty = JSON.stringify([name, profile, theme, logo, hide]) !== JSON.stringify([r.name, r.profile, r.theme, r.logo_image_id, r.hide_branding]);
+  const discard = () => { setName(r.name); setProfile(r.profile); setTheme(r.theme); setLogo(r.logo_image_id); setHide(r.hide_branding); };
   const contrast = contrastRatio(theme.text, theme.surface);
   const accentContrast = contrastRatio(theme.accent, theme.background);
 
@@ -45,7 +47,7 @@ export function Design() {
 
   return (
     <>
-      <div className="page-head"><h1>Diseño del local</h1><p className="muted small">Nombre, logo, tipografía y colores de tu carta.</p></div>
+      <div className="page-head"><h1>Diseño</h1><p className="muted small">Nombre, logo, colores y datos de contacto que ven tus clientes.</p></div>
       <div className="two-col">
         <div className="stack">
           <section className="card stack">
@@ -79,7 +81,7 @@ export function Design() {
                 ))}
               </div>
             </div>
-            <div className="row">
+            <div className="form-grid cols-2">
               <Field label="Tipografía de los textos">{(f) => <select {...f} className="input" value={theme.font} onChange={(e) => setTheme({ ...theme, font: e.target.value as Theme["font"] })}>{FONT_KEYS.map((k) => <option key={k} value={k}>{FONTS[k].label}</option>)}</select>}</Field>
               <Field label="Tipografía de los títulos">{(f) => <select {...f} className="input" value={theme.heading_font} onChange={(e) => setTheme({ ...theme, heading_font: e.target.value as Theme["font"] })}>{FONT_KEYS.map((k) => <option key={k} value={k}>{FONTS[k].label}</option>)}</select>}</Field>
             </div>
@@ -95,7 +97,7 @@ export function Design() {
             <h2>Datos para tus clientes (opcional)</h2>
             <Field label="Dirección">{(f) => <input {...f} className="input" value={profile.address} maxLength={160} onChange={p("address")} />}</Field>
             <Field label="Horario">{(f) => <textarea {...f} className="input" value={profile.hours} maxLength={200} onChange={p("hours")} placeholder="Lun a Vie 12:00–16:00" />}</Field>
-            <div className="row">
+            <div className="form-grid cols-2">
               <Field label="Teléfono">{(f) => <input {...f} className="input" inputMode="tel" value={profile.phone} maxLength={40} onChange={p("phone")} placeholder="+56 9 1234 5678" />}</Field>
               <Field label="Instagram">{(f) => <input {...f} className="input" value={profile.instagram} maxLength={60} onChange={p("instagram")} placeholder="@tulocal" />}</Field>
             </div>
@@ -109,12 +111,18 @@ export function Design() {
               : <p className="small muted">La carta muestra al pie «Desarrollado por TrustTech Solutions». {r.edition === "premium" ? "Podrás ocultarla cuando tu plan Premium esté activo." : "En CartaQR Premium se puede ocultar."}</p>}
           </section>
 
-          <div className="row" style={{ position: "sticky", bottom: "calc(var(--tabbar-h) + 8px)", zIndex: 5 }}>
-            <button className="btn btn-primary btn-block" onClick={save} disabled={busy}>{busy ? "Guardando…" : "Guardar diseño"}</button>
-          </div>
+          {dirty && (
+            <div className="savebar" role="region" aria-label="Cambios sin guardar">
+              <span className="small strong">Tienes cambios sin guardar</span>
+              <div className="row nowrap">
+                <button className="btn btn-sm btn-ghost" style={{ color: "#fff" }} onClick={discard} disabled={busy}>Descartar</button>
+                <button className="btn btn-sm btn-primary" onClick={save} disabled={busy}>{busy ? "Guardando…" : "Guardar"}</button>
+              </div>
+            </div>
+          )}
         </div>
         <div className="sticky stack-sm">
-          <span className="small muted">Vista previa (se actualiza al guardar)</span>
+          <div className="row between"><span className="small muted">Vista previa</span><span className="tiny subtle">Se actualiza al guardar</span></div>
           <div className="phone"><iframe key={previewKey} title="Vista previa de la carta" src="/api/preview?banner=0" /></div>
         </div>
       </div>

@@ -10,19 +10,36 @@ export function Plan() {
   if (!me.data?.restaurant) return <Loading />;
   const r = me.data.restaurant;
   const plan = me.data.plan;
+  const premiumPerks = [
+    "Lo alojamos y mantenemos nosotros: sin cuenta de Cloudflare",
+    "Tu dominio (carta.tulocal.cl) con HTTPS automático",
+    "Actualizaciones automáticas, sin hacer nada",
+    "Puedes ocultar la firma de TrustTech",
+    "Soporte directo y opción de carta a medida",
+  ];
   if (r.edition === "community") {
     return (
       <>
-        <div className="page-head"><h1>Plan</h1></div>
-        <section className="card stack">
-          <div className="row between"><h2>CartaQR Community</h2><span className="badge ok">Gratis</span></div>
-          <p className="small">Tu carta corre en tu propia cuenta de Cloudflare, con productos ilimitados. Incluye la firma «Desarrollado por TrustTech Solutions» al pie.</p>
-        </section>
-        <section className="card stack">
-          <h2>¿Prefieres no administrar Cloudflare?</h2>
-          <p className="small">Con <strong>CartaQR Premium</strong> ({formatCLP(plan.price_clp)} al mes) nosotros alojamos y mantenemos tu carta, puedes ocultar la firma y pedir una carta a medida. Te llevas todo con «Exportar e importar», sin volver a cargar productos.</p>
-          <a className="btn btn-primary" href={plan.product_url} target="_blank" rel="noopener"><Icon name="external" />Conocer Premium</a>
-        </section>
+        <div className="page-head"><h1>Plan</h1><p className="muted small">Tu carta, tus reglas. Cambia de plan cuando quieras sin volver a cargar nada.</p></div>
+        <div className="plan-hero">
+          <section className="card stack">
+            <div className="card-head"><h2>Community</h2><span className="badge ok"><span className="pip" />Tu plan actual</span></div>
+            <div><span className="price-tag">Gratis</span></div>
+            <ul className="ticks">
+              <li><Icon name="check" size={16} />Corre en tu propia cuenta de Cloudflare</li>
+              <li><Icon name="check" size={16} />Productos, categorías y tamaños sin límite</li>
+              <li><Icon name="check" size={16} />Tu dominio y QR imprimible</li>
+              <li><Icon name="check" size={16} />Firma «Desarrollado por TrustTech Solutions» al pie</li>
+            </ul>
+          </section>
+          <section className="card stack" style={{ borderColor: "var(--brand-line)" }}>
+            <div className="card-head"><h2>Premium</h2><span className="badge info">Sin tareas técnicas</span></div>
+            <div><span className="price-tag">{formatCLP(plan.price_clp)}</span> <span className="muted small">al mes</span></div>
+            <ul className="ticks">{premiumPerks.map((t) => <li key={t}><Icon name="check" size={16} />{t}</li>)}</ul>
+            <p className="tiny muted">Te cambias con «Respaldo → Descargar» y lo subes en Premium. El QR impreso sigue sirviendo.</p>
+            <a className="btn btn-primary" href={plan.product_url} target="_blank" rel="noopener"><Icon name="external" size={16} />Conocer Premium</a>
+          </section>
+        </div>
       </>
     );
   }
@@ -31,35 +48,38 @@ export function Plan() {
   return (
     <>
       <div className="page-head"><h1>Plan</h1></div>
-      <section className="card stack">
-        <div className="row between">
-          <h2>CartaQR Premium</h2>
-          <span className={`badge ${r.status === "active" ? "ok" : r.status === "pending" ? "warn" : "bad"}`}>{r.status === "active" ? "Activo" : r.status === "pending" ? "Pendiente de activación" : "Suspendido"}</span>
-        </div>
-        <div><span style={{ fontSize: 32, fontWeight: 800 }}>{formatCLP(plan.price_clp)}</span> <span className="muted">al mes · precio piloto</span></div>
-        {r.status === "active" && r.paid_until && <p className="small">Pagado hasta el {new Date(r.paid_until + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" })}.</p>}
-        <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>
-          <li>Alojamiento y mantención por TrustTech: sin cuentas técnicas.</li>
-          <li>Tu dominio (carta.tulocal.cl) con certificado HTTPS automático.</li>
-          <li>Publica cambios cuando quieras, con el mismo QR.</li>
-          <li>Opción de ocultar la firma de TrustTech.</li>
-        </ul>
-        {r.status !== "active" && (
-          <div className="notice info stack-sm" style={{ flexDirection: "column" }}>
-            <strong>Cómo se contrata (piloto)</strong>
-            <ol style={{ margin: 0, paddingLeft: 20 }} className="small">
+      <div className="plan-hero">
+        <section className="card stack">
+          <div className="card-head">
+            <h2>CartaQR Premium</h2>
+            <span className={`badge ${r.status === "active" ? "ok" : r.status === "pending" ? "warn" : "bad"}`}><span className="pip" />{r.status === "active" ? "Activo" : r.status === "pending" ? "Pendiente de activación" : "Suspendido"}</span>
+          </div>
+          <div><span className="price-tag">{formatCLP(plan.price_clp)}</span> <span className="muted small">al mes · precio piloto</span></div>
+          {r.status === "active" && r.paid_until && <p className="small">Pagado hasta el {new Date(r.paid_until + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" })}.</p>}
+          <ul className="ticks">{premiumPerks.map((t) => <li key={t}><Icon name="check" size={16} />{t}</li>)}</ul>
+        </section>
+        {r.status !== "active" ? (
+          <section className="card stack">
+            <h2>Cómo se contrata (piloto)</h2>
+            <ol className="numbered">
               <li>Escríbenos por correo{wa ? " o WhatsApp" : ""} con el nombre de tu local.</li>
-              <li>Te enviamos los datos para transferir {formatCLP(plan.price_clp)} (mensual).</li>
-              <li>Activamos tu cuenta a mano, normalmente el mismo día hábil. Te avisamos y ya puedes publicar.</li>
+              <li>Te enviamos los datos para transferir {formatCLP(plan.price_clp)} al mes.</li>
+              <li>Activamos tu cuenta, normalmente el mismo día hábil, y ya puedes publicar.</li>
             </ol>
             <div className="row">
-              <a className="btn btn-primary" href={mail}><Icon name="email" />Escribir a {plan.contact_email}</a>
-              {wa && <a className="btn" href={wa} target="_blank" rel="noopener"><Icon name="phone" />WhatsApp</a>}
+              <a className="btn btn-primary" href={mail}><Icon name="email" size={16} />Escribir por correo</a>
+              {wa && <a className="btn" href={wa} target="_blank" rel="noopener"><Icon name="phone" size={16} />WhatsApp</a>}
             </div>
-            <span className="tiny muted">El cobro automático con tarjeta llegará en una etapa posterior.</span>
-          </div>
+            <span className="tiny muted">{plan.contact_email} · El cobro automático con tarjeta llegará más adelante.</span>
+          </section>
+        ) : (
+          <section className="card stack-sm">
+            <h2>¿Necesitas ayuda?</h2>
+            <p className="small muted">Escríbenos y te respondemos en horario hábil.</p>
+            <div className="row"><a className="btn" href={`mailto:${plan.contact_email}`}><Icon name="email" size={16} />{plan.contact_email}</a>{wa && <a className="btn" href={wa} target="_blank" rel="noopener"><Icon name="phone" size={16} />WhatsApp</a>}</div>
+          </section>
         )}
-      </section>
+      </div>
       <QuoteForm defaultEmail={me.data.user.email} defaultName={me.data.user.name || r.name} />
     </>
   );
@@ -82,7 +102,7 @@ function QuoteForm({ defaultEmail, defaultName }: { defaultEmail: string; defaul
       {sent ? <div className="notice ok"><Icon name="check" /><span>Solicitud enviada. Te escribiremos a {f.email}.</span></div> : (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); send(); }}>
           {err && <div className="error-box" role="alert">{err}</div>}
-          <div className="row">
+          <div className="form-grid cols-2">
             <Field label="Nombre">{(p) => <input {...p} className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
             <Field label="Teléfono (opcional)">{(p) => <input {...p} className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />}</Field>
           </div>

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../components/icons";
-import { CopyButton, ErrorState, Loading, Modal, errMsg, useToast } from "../components/ui";
+import { BrandMark, CopyButton, ErrorState, Loading, Modal, errMsg, useToast } from "../components/ui";
 import { ApiError, get, patch, post, setCsrf } from "../api";
 import { formatDateTime, useMe } from "../lib";
 
@@ -17,10 +17,10 @@ export function Admin() {
   if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to="/panel/ingresar?volver=/admin" replace />;
   if (me.data?.user.role !== "superadmin") return <Navigate to="/panel" replace />;
   return (
-    <div className="app" style={{ paddingBottom: 24 }}>
-      <header className="topbar"><div className="topbar-in"><span className="brand">Carta<span>QR</span></span><span className="local-name grow">Administración TrustTech</span>
+    <div className="admin-app">
+      <header className="topbar"><div className="topbar-in"><span className="brand"><BrandMark size={26} /><span>Carta<b>QR</b></span></span><span className="local-name grow muted">Administración TrustTech</span>
         <button className="btn btn-sm btn-ghost" onClick={async () => { await post("/auth/logout").catch(() => {}); window.location.href = "/panel/ingresar"; }}><Icon name="logout" size={16} />Salir</button></div></header>
-      <main className="layout" style={{ flexDirection: "column" }}>
+      <main className="content">
         <div className="row" role="tablist" aria-label="Secciones">
           {(["locales", "cotizaciones", "dominios"] as Tab[]).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} className={`btn btn-sm ${tab === t ? "btn-dark" : ""}`} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>

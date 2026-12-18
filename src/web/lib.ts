@@ -127,3 +127,15 @@ export function formatDateTime(iso: string | null | undefined) {
   if (!iso) return "—";
   return new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
+
+/** «hace 5 min», «hace 3 h», «ayer», «el 12 dic». */
+export function timeAgo(iso: string | null | undefined, now = Date.now()) {
+  if (!iso) return "—";
+  const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "recién";
+  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  if (s < 172800) return "ayer";
+  if (s < 7 * 86400) return `hace ${Math.round(s / 86400)} días`;
+  return new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short" }).format(new Date(iso));
+}

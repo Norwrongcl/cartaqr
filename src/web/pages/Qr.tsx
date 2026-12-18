@@ -26,26 +26,43 @@ export function QrPage() {
 
   return (
     <>
-      <div className="page-head"><h1>Código QR</h1><p className="muted small">El QR apunta a una dirección fija. Cambia precios y productos cuando quieras: el QR impreso sigue funcionando.</p></div>
-      {definitive ? (
-        <div className="notice ok"><Icon name="check" size={22} /><span><strong>QR definitivo, listo para imprimir.</strong> Apunta a {r.public_url}.</span></div>
-      ) : (
-        <div className="notice bad"><Icon name="alert" size={22} /><div className="stack-sm"><strong>Este es un QR de PRUEBA. No lo imprimas.</strong>
-          <span>Apunta a la URL de prueba ({me.data!.test_url}), que sirve para revisar tu carta. {r.public_url ? "Verifica tu dominio para obtener el QR definitivo." : "Configura tu dominio para obtener el QR definitivo."}</span>
-          <Link to="/panel/dominio">Ir a Dominio →</Link></div></div>
-      )}
-      <div className="two-col">
-        <section className="card stack">
+      <div className="page-head">
+        <h1>Código QR</h1>
+        <p className="muted small">El QR apunta a una dirección fija: cambia precios y productos cuando quieras y el QR impreso sigue funcionando.</p>
+      </div>
+      <div className="qr-stage">
+        <section className="card stack" aria-labelledby="qr-title">
+          <div className="card-head">
+            <h2 id="qr-title">{definitive ? "QR definitivo" : "QR de prueba"}</h2>
+            <span className={`badge ${definitive ? "ok" : "bad"}`}><span className="pip" />{definitive ? "Listo para imprimir" : "No imprimir"}</span>
+          </div>
           <div className={`qr-wrap ${definitive ? "" : "test"}`} aria-label={`Código QR hacia ${target}`} role="img" dangerouslySetInnerHTML={{ __html: svg }} />
-          <div className="url-box"><span className="tiny muted">{definitive ? "Dirección del QR" : "Dirección de prueba"}</span><div className="mono">{target}</div></div>
+          <div className="url-row"><span className="tiny muted">Abre</span><a href={target} target="_blank" rel="noopener" title={target}>{target.replace(/^https?:\/\//, "")}</a></div>
         </section>
-        <section className="card stack">
-          <h2>{definitive ? "Descargar" : "Descargar QR de prueba"}</h2>
-          <button className="btn btn-primary btn-block" onClick={png}><Icon name="download" />PNG alta resolución</button>
-          <button className="btn btn-block" onClick={svgFile}><Icon name="download" />SVG (para imprenta)</button>
-          <button className="btn btn-block" onClick={() => window.print()} disabled={!definitive} title={definitive ? undefined : "Disponible cuando el dominio esté verificado"}><Icon name="printer" />Imprimir afiche A5</button>
-          <p className="tiny muted">Consejo: imprime el QR de al menos 3 × 3 cm y pruébalo con tu celular antes de plastificar.</p>
-        </section>
+        <div className="stack">
+          {definitive ? (
+            <div className="notice ok"><Icon name="check" size={20} /><span><strong>Tu QR definitivo está listo.</strong> Apunta a {r.public_url}, tu dirección verificada.</span></div>
+          ) : (
+            <div className="notice bad"><Icon name="alert" size={20} /><div className="stack-sm"><strong>Este QR es solo para probar.</strong>
+              <span>Apunta a la URL de prueba, que puede cambiar. {r.public_url ? "Verifica tu dominio" : "Conecta tu dominio"} para obtener el QR que sí se imprime. <Link to="/panel/dominio">Ir a Dominio</Link></span></div></div>
+          )}
+          <section className="card stack">
+            <h2>Descargar</h2>
+            <div className="stack-sm">
+              <button className="btn btn-primary btn-block" onClick={png}><Icon name="download" size={16} />Imagen PNG (alta resolución)</button>
+              <button className="btn btn-block" onClick={svgFile}><Icon name="download" size={16} />SVG para imprenta</button>
+              <button className="btn btn-block" onClick={() => window.print()} disabled={!definitive} title={definitive ? undefined : "Disponible cuando el dominio esté verificado"}><Icon name="printer" size={16} />Imprimir afiche A5</button>
+            </div>
+          </section>
+          <section className="card stack-sm">
+            <h2>Consejos para imprimir</h2>
+            <ul className="ticks">
+              <li><Icon name="check" size={16} />Imprímelo de al menos 3 × 3 cm, con margen blanco alrededor.</li>
+              <li><Icon name="check" size={16} />Pruébalo con dos celulares distintos antes de plastificar.</li>
+              <li><Icon name="check" size={16} />Ponlo donde haya buena luz: mesa, vitrina o caja.</li>
+            </ul>
+          </section>
+        </div>
       </div>
       {definitive && (
         <div className="print-sheet" aria-hidden="true">

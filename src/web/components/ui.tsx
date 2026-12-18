@@ -106,8 +106,25 @@ export function Field({ label, error, hint, required, children, full, id }: {
 }
 
 // ───────────── Estados ─────────────
-export function Loading({ label = "Cargando…" }: { label?: string }) {
-  return <div className="loading" role="status"><span className="spinner" aria-hidden="true" />{label}</div>;
+/** Sin etiqueta muestra un esqueleto (se siente más rápido que un spinner); con etiqueta, el spinner. */
+export function Loading({ label }: { label?: string }) {
+  if (label) return <div className="loading" role="status"><span className="spinner" aria-hidden="true" />{label}</div>;
+  return (
+    <div className="skel" role="status" aria-label="Cargando">
+      <span className="h" /><span style={{ width: "62%" }} /><span className="b" /><span className="b" />
+    </div>
+  );
+}
+
+/** Marca de CartaQR: cuadrado con QR estilizado + nombre. */
+export function BrandMark({ size = 28 }: { size?: number }) {
+  return (
+    <span className="brand-mark" style={{ width: size, height: size }} aria-hidden="true">
+      <svg viewBox="0 0 24 24" width={size * 0.6} height={size * 0.6} fill="currentColor">
+        <path d="M3 3h7v7H3zm2 2v3h3V5zM14 3h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3zM14 14h3v3h-3zM18 14h3v3h-3zM14 18h3v3h-3zM18 18h3v3h-3z" />
+      </svg>
+    </span>
+  );
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
@@ -120,8 +137,8 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
-export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
-  return <div className="empty"><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>;
+export function Empty({ title, children, action, icon }: { title: string; children?: ReactNode; action?: ReactNode; icon?: string }) {
+  return <div className="empty">{icon && <span className="empty-ic"><Icon name={icon} size={22} /></span>}<h3>{title}</h3>{children && <p>{children}</p>}{action}</div>;
 }
 
 

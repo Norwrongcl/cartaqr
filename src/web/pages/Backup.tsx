@@ -40,28 +40,30 @@ export function Backup() {
 
   return (
     <>
-      <div className="page-head"><h1>Exportar e importar</h1><p className="muted small">Un solo archivo con toda tu carta: categorías, productos, precios, fotos, logo, tipografía y colores.</p></div>
+      <div className="page-head"><h1>Respaldo</h1><p className="muted small">Un solo archivo con toda tu carta: categorías, productos, tamaños, precios, fotos, logo y colores.</p></div>
       {progress && (
         <div className="card stack-sm" role="status" aria-live="polite">
           <span className="small">{progress.label} {progress.total > 1 && `${progress.done}/${progress.total}`}</span>
           <div className="progress"><span style={{ width: `${Math.round((progress.done / Math.max(1, progress.total)) * 100)}%` }} /></div>
         </div>
       )}
+      <div className="plan-hero">
       <section className="card stack">
-        <h2>Exportar</h2>
-        <p className="small">Descarga un respaldo. Guárdalo en tu computador o en tu correo.</p>
-        <button className="btn btn-primary" onClick={doExport} disabled={busy}><Icon name="download" />Descargar mi carta (.json)</button>
+        <div className="stack-sm" style={{ gap: 2 }}><h2>Descargar respaldo</h2>
+        <p className="small muted">Guárdalo en tu computador o en tu correo. Te recomendamos hacerlo antes de cambios grandes.</p></div>
+        <div><button className="btn btn-primary" onClick={doExport} disabled={busy}><Icon name="download" size={16} />Descargar mi carta (.json)</button></div>
       </section>
       <section className="card stack">
-        <h2>Importar</h2>
-        <p className="small">Reemplaza la carta en edición por la del archivo. No se publica sola: revisa la vista previa y luego publica.</p>
-        <label className="btn" aria-disabled={busy}><Icon name="upload" />Elegir archivo…<input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" disabled={busy} onChange={(e) => pick(e.target.files?.[0])} /></label>
+        <div className="stack-sm" style={{ gap: 2 }}><h2>Restaurar o importar</h2>
+        <p className="small muted">Reemplaza la carta en edición por la del archivo. No se publica sola: revisa la vista previa y luego publica.</p></div>
+        <div><label className="btn" aria-disabled={busy}><Icon name="upload" size={16} />Elegir archivo…<input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" disabled={busy} onChange={(e) => pick(e.target.files?.[0])} /></label></div>
       </section>
-      <section className="card stack-sm small">
+      </div>
+      <section className="card stack">
         <h2>Pasar de Community a Premium</h2>
-        <ol style={{ margin: 0, paddingLeft: 20 }} className="stack-sm">
+        <ol className="numbered">
           <li>{isCommunity ? "Aquí, en tu carta Community," : "En tu carta Community,"} presiona «Descargar mi carta».</li>
-          <li>Crea tu cuenta Premium y, en «Exportar e importar», sube el archivo.</li>
+          <li>Crea tu cuenta Premium y, en «Respaldo», sube el archivo.</li>
           <li>Revisa la vista previa, publica y conecta tu dominio en Premium (cambia el registro DNS como indique el panel). La dirección impresa en tu QR se mantiene.</li>
         </ol>
       </section>

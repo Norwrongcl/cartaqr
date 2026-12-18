@@ -14,10 +14,18 @@ export function MenuEditor() {
   const [editItem, setEditItem] = useState<{ item?: Item; categoryId: string } | null>(null);
   const [editCat, setEditCat] = useState<Category | "new" | null>(null);
   const [confirmDel, setConfirmDel] = useState<Category | null>(null);
+  const [q, setQ] = useState("");
 
   if (menu.isLoading) return <Loading />;
   if (menu.error) return <ErrorState error={menu.error} onRetry={() => menu.refetch()} />;
-  const cats = menu.data!.categories;
+  const allCats = menu.data!.categories;
+  const term = q.trim().toLocaleLowerCase("es-CL");
+  // Al buscar se filtran productos y se ocultan las categorías sin coincidencias; el orden con flechas se desactiva.
+  const cats = term
+    ? allCats.map((c) => ({ ...c, items: c.items.filter((i) => i.name.toLocaleLowerCase("es-CL").includes(term) || c.name.toLocaleLowerCase("es-CL").includes(term)) })).filter((c) => c.items.length > 0)
+    : allCats;
+  const total = allCats.reduce((n, c) => n + c.items.length, 0);
+  const soldOut = allCats.reduce((n, c) => n + c.items.filter((i) => i.sold_out).length, 0);
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try { await fn(); await refresh(); if (ok) toast(ok); } catch (e) { toast(errMsg(e), "error"); }
@@ -33,38 +41,48 @@ export function MenuEditor() {
   return (
     <>
       <div className="page-head row between">
-        <div className="stack-sm"><h1>Carta</h1><p className="muted small">Los cambios se guardan al instante, pero los comensales los ven cuando presionas «Publicar».</p></div>
-        <button className="btn btn-dark" onClick={() => setEditCat("new")}><Icon name="plus" />Categoría</button>
+        <div className="stack-sm" style={{ gap: 2 }}>
+          <h1>Productos</h1>
+          <p className="muted small">{total} producto{total === 1 ? "" : "s"} en {allCats.length} categoría{allCats.length === 1 ? "" : "s"}{soldOut ? ` · ${soldOut} agotado${soldOut === 1 ? "" : "s"}` : ""}. Los cambios se guardan solos; tus clientes los ven al publicar.</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => setEditCat("new")}><Icon name="plus" size={16} />Nueva categoría</button>
       </div>
 
-      {cats.length === 0 && (
-        <div className="card"><Empty title="Tu carta está vacía" action={<button className="btn btn-primary" onClick={() => setEditCat("new")}><Icon name="plus" />Crear la primera categoría</button>}>
-          Empieza con una categoría como «Entradas», «Platos de fondo» o «Bebidas».
+      {allCats.length > 0 && total > 4 && (
+        <div className="toolbar">
+          <div className="search"><Icon name="search" size={16} /><input className="input" type="search" placeholder="Buscar producto o categoría" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar producto" /></div>
+        </div>
+      )}
+
+      {allCats.length === 0 && (
+        <div className="card"><Empty icon="book" title="Tu carta está vacía" action={<button className="btn btn-primary" onClick={() => setEditCat("new")}><Icon name="plus" size={16} />Crear la primera categoría</button>}>
+          Empieza con una categoría como «Entradas», «Platos de fondo», «Cafés» o «Bebidas».
         </Empty></div>
       )}
+      {term && cats.length === 0 && <p className="small muted">No hay productos que coincidan con «{q}».</p>}
 
       {cats.map((c, ci) => (
         <section key={c.id} className="card cat" aria-labelledby={`cat-${c.id}`}>
           <div className="cat-head">
             <div className="reorder">
-              <button className="btn btn-ghost" aria-label={`Subir categoría ${c.name}`} disabled={ci === 0} onClick={() => { const ids = move(cats, ci, -1); if (ids) run(() => post("/api/categories/reorder", { ids })); }}><Icon name="up" size={16} /></button>
-              <button className="btn btn-ghost" aria-label={`Bajar categoría ${c.name}`} disabled={ci === cats.length - 1} onClick={() => { const ids = move(cats, ci, 1); if (ids) run(() => post("/api/categories/reorder", { ids })); }}><Icon name="down" size={16} /></button>
+              <button className="btn btn-ghost" aria-label={`Subir categoría ${c.name}`} disabled={!!term || ci === 0} onClick={() => { const ids = move(cats, ci, -1); if (ids) run(() => post("/api/categories/reorder", { ids })); }}><Icon name="up" size={16} /></button>
+              <button className="btn btn-ghost" aria-label={`Bajar categoría ${c.name}`} disabled={!!term || ci === cats.length - 1} onClick={() => { const ids = move(cats, ci, 1); if (ids) run(() => post("/api/categories/reorder", { ids })); }}><Icon name="down" size={16} /></button>
             </div>
-            <h2 id={`cat-${c.id}`}>{c.name} {!c.visible && <span className="badge">Oculta</span>}</h2>
+            <h2 id={`cat-${c.id}`}>{c.name}<span className="badge num"><span className="sr-only">(</span>{c.items.length}<span className="sr-only"> productos)</span></span>{!c.visible && <span className="badge warn">Oculta</span>}</h2>
             <button className="btn btn-sm btn-ghost btn-icon" aria-label={`Editar categoría ${c.name}`} onClick={() => setEditCat(c)}><Icon name="edit" /></button>
           </div>
-          {c.items.length === 0 ? <p className="muted small" style={{ padding: "12px 16px" }}>Sin productos todavía.</p> : (
+          {c.items.length === 0 ? <p className="muted small" style={{ padding: "14px 16px" }}>Sin productos todavía.</p> : (
             <ul className="items">
               {c.items.map((it, ii) => (
                 <li key={it.id} className={`item ${it.visible ? "" : "hidden-item"}`}>
                   <div className="reorder">
-                    <button className="btn btn-ghost" aria-label={`Subir ${it.name}`} disabled={ii === 0} onClick={() => { const ids = move(c.items, ii, -1); if (ids) run(() => post("/api/items/reorder", { ids })); }}><Icon name="up" size={16} /></button>
-                    <button className="btn btn-ghost" aria-label={`Bajar ${it.name}`} disabled={ii === c.items.length - 1} onClick={() => { const ids = move(c.items, ii, 1); if (ids) run(() => post("/api/items/reorder", { ids })); }}><Icon name="down" size={16} /></button>
+                    <button className="btn btn-ghost" aria-label={`Subir ${it.name}`} disabled={!!term || ii === 0} onClick={() => { const ids = move(c.items, ii, -1); if (ids) run(() => post("/api/items/reorder", { ids })); }}><Icon name="up" size={16} /></button>
+                    <button className="btn btn-ghost" aria-label={`Bajar ${it.name}`} disabled={!!term || ii === c.items.length - 1} onClick={() => { const ids = move(c.items, ii, 1); if (ids) run(() => post("/api/items/reorder", { ids })); }}><Icon name="down" size={16} /></button>
                   </div>
                   {it.image_id ? <img className="thumb" src={imgUrl(it.image_id)} alt="" loading="lazy" /> : <span className="thumb" aria-hidden="true"><Icon name="image" /></span>}
                   <button className="item-main btn-reset" style={{ background: "none", border: 0, textAlign: "left", padding: 0, font: "inherit", color: "inherit", cursor: "pointer" }} onClick={() => setEditItem({ item: it, categoryId: c.id })} aria-label={`Editar ${it.name}`}>
-                    <div className="item-name">{it.name}</div>
-                    <div className="item-price">{priceSummary(it)}{!it.visible && " · oculto"}</div>
+                    <div className="item-name">{it.name}{it.sold_out && <span className="badge bad">Agotado</span>}{!it.visible && <span className="badge">Oculto</span>}</div>
+                    <div className="item-price">{priceSummary(it)}</div>
                   </button>
                   <div className="item-actions">
                     <Switch label="Agotado" checked={it.sold_out} onChange={(v) => run(() => patch(`/api/items/${it.id}`, { sold_out: v }), v ? `${it.name}: agotado` : `${it.name}: disponible`)} />
@@ -73,12 +91,12 @@ export function MenuEditor() {
               ))}
             </ul>
           )}
-          <div className="cat-foot"><button className="btn btn-block" onClick={() => setEditItem({ categoryId: c.id })}><Icon name="plus" />Agregar producto a {c.name}</button></div>
+          <div className="cat-foot"><button className="btn btn-ghost btn-sm" onClick={() => setEditItem({ categoryId: c.id })}><Icon name="plus" size={16} />Agregar producto</button></div>
         </section>
       ))}
 
       {editCat && <CategoryDialog cat={editCat === "new" ? null : editCat} onClose={() => setEditCat(null)} onDelete={(c) => { setEditCat(null); setConfirmDel(c); }} onSaved={refresh} />}
-      {editItem && <ItemDialog item={editItem.item} categoryId={editItem.categoryId} categories={cats} onClose={() => setEditItem(null)} onSaved={refresh} />}
+      {editItem && <ItemDialog item={editItem.item} categoryId={editItem.categoryId} categories={allCats} onClose={() => setEditItem(null)} onSaved={refresh} />}
       {confirmDel && (
         <Confirm danger title="Eliminar categoría" confirmLabel="Eliminar" onClose={() => setConfirmDel(null)}
           message={<p>Se eliminará <strong>{confirmDel.name}</strong> y sus {confirmDel.items.length} productos del borrador. Si solo quieres esconderla, usa «Mostrar en la carta».</p>}
