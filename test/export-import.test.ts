@@ -19,7 +19,7 @@ beforeAll(async () => {
   const dulces = await src.req("POST", "/api/categories", { name: "Dulces" });
   const foto = await uploadImage(src, 41);
   await src.req("POST", "/api/items", { category_id: cafes.json.id, name: "Cortado", price: 2800, image_id: foto.json.id });
-  await src.req("POST", "/api/items", { category_id: cafes.json.id, name: "Latte", price: 3200, sold_out: true });
+  await src.req("POST", "/api/items", { category_id: cafes.json.id, name: "Latte", variants: [{ label: "Chico", price: 3200 }, { label: "Grande", price: "3.900" }], sold_out: true });
   await src.req("POST", "/api/items", { category_id: dulces.json.id, name: "Kuchen de nuez", description: "Receta de la abuela", price: 3500, visible: false });
   await src.req("POST", "/api/publish");
 });
@@ -30,10 +30,10 @@ describe("exportación", () => {
     const r = await src.req("GET", "/api/export");
     expect(r.status).toBe(200);
     exported = r.json;
-    expect(exported).toMatchObject({ format: "cartaqr-menu", version: 1, source: { edition: "community" } });
+    expect(exported).toMatchObject({ format: "cartaqr-menu", version: 2, source: { edition: "community" } });
     expect(exported.restaurant).toMatchObject({ name: "Café Cerro", theme: { font: "elegante", background: "#f4ede4" } });
     expect(exported.categories.map((c: any) => c.name)).toEqual(["Cafés", "Dulces"]);
-    expect(exported.categories[0].items[1]).toMatchObject({ name: "Latte", sold_out: true });
+    expect(exported.categories[0].items[1]).toMatchObject({ name: "Latte", sold_out: true, price: null, variants: [{ label: "Chico", price: 3200 }, { label: "Grande", price: 3900 }] });
     expect(exported.categories[1].items[0]).toMatchObject({ name: "Kuchen de nuez", visible: false });
     expect(exported.image_ids.length).toBe(2);
     for (const id of exported.image_ids) {
@@ -63,7 +63,7 @@ describe("importación en Premium", () => {
 
     const menu = await dst.req("GET", "/api/menu");
     expect(menu.json.categories.map((c: any) => c.name)).toEqual(["Cafés", "Dulces"]); // reemplazó el borrador
-    expect(menu.json.categories[0].items.map((i: any) => [i.name, i.price, i.sold_out])).toEqual([["Cortado", 2800, false], ["Latte", 3200, true]]);
+    expect(menu.json.categories[0].items.map((i: any) => [i.name, i.price, i.variants.map((v: any) => v.price), i.sold_out])).toEqual([["Cortado", 2800, [], false], ["Latte", null, [3200, 3900], true]]);
     expect(menu.json.categories[0].items[0].image_id).toBe(map[exported.categories[0].items[0].image]);
     expect(menu.json.categories[1].items[0].visible).toBe(false);
     const rest = await dst.req("GET", "/api/restaurant");

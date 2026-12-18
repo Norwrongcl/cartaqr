@@ -23,11 +23,11 @@ footer{padding:40px 0;color:#6d5d50;font-size:14px}
 </style></head><body><div class="w">
 <header><div class="logo">Carta<span>QR</span></div><div><a href="/panel/ingresar">Ingresar</a></div></header>
 <h1>Tu carta en tu propio dominio.</h1>
-<p class="lead">Cambia los precios cuando quieras y conserva el mismo QR. Carga tu logo y tus platos desde el celular, previsualiza y publica.</p>
+<p class="lead">Cambia los precios cuando quieras y conserva el mismo QR. Carga tu logo y tus productos desde el celular, previsualiza y publica.</p>
 <p><a class="btn" href="/panel/registro">Crear mi carta</a> &nbsp; <a class="btn alt" href="#planes">Ver planes</a></p>
 <div class="grid" id="planes">
 <section class="card"><h2>Community</h2><div class="price">Gratis</div>
-<ul><li>Se instala en tu propia cuenta de Cloudflare con un botón</li><li>Platos sin límite, tu dominio, QR imprimible</li><li>Exporta e importa tu carta</li><li>Firma «Desarrollado por TrustTech Solutions»</li></ul>
+<ul><li>Se instala en tu propia cuenta de Cloudflare con un botón</li><li>Productos sin límite, tu dominio, QR imprimible</li><li>Exporta e importa tu carta</li><li>Firma «Desarrollado por TrustTech Solutions»</li></ul>
 <p class="small">Tú administras la cuenta de Cloudflare.</p><p><a href="${esc(env.COMMUNITY_URL ?? "https://github.com/Norwrongcl/cartaqr")}">Instrucciones de instalación</a></p></section>
 <section class="card"><h2>Premium</h2><div class="price">${esc(price)} <span style="font-size:16px;font-weight:500">al mes</span></div>
 <ul><li>Lo alojamos y mantenemos nosotros: sin cuentas técnicas</li><li>Conecta carta.tulocal.cl con un registro DNS</li><li>Puedes ocultar la firma</li><li>Opción «Quiero una carta a medida»</li></ul>

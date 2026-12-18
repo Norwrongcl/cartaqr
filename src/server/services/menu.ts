@@ -1,10 +1,10 @@
-// Carta: local, categorías, platos, fotos, publicación, exportación e importación.
+// Carta: local, categorías, productos, fotos, publicación, exportación e importación.
 // Regla de aislamiento: TODA consulta lleva `restaurant_id = rid(ctx)`; un id de otro local responde 404.
 import { z } from "zod";
 import { AppError, type Ctx, auditStmt, edition, iso, newId, notFound, parse, rid, sha256 } from "../core";
 import {
   DEFAULT_THEME, EXPORT_FORMAT, EXPORT_VERSION, type ImportDoc, type MenuSnapshot, type Profile, type Theme,
-  IMAGE_ID_RE, categoryInput, importDocSchema, itemInput, profileSchema, restaurantPatchSchema, themeSchema,
+  IMAGE_ID_RE, categoryInput, parseVariants, importDocSchema, itemInput, profileSchema, restaurantPatchSchema, themeSchema,
 } from "../../shared/menu";
 
 export interface RestaurantRow {
@@ -14,7 +14,7 @@ export interface RestaurantRow {
   draft_updated_at: string; published_version: number; published_at: string | null; created_at: string; updated_at: string;
 }
 interface CategoryRow { id: string; name: string; description: string; position: number; visible: number }
-interface ItemRow { id: string; category_id: string; name: string; description: string; price: number | null; image_id: string | null; position: number; sold_out: number; visible: number }
+interface ItemRow { id: string; category_id: string; name: string; description: string; price: number | null; variants: string; image_id: string | null; position: number; sold_out: number; visible: number }
 
 const MAX_IMAGE_BYTES = 700 * 1024;
 const MAX_ITEMS = 2000;
@@ -73,7 +73,7 @@ export async function getDraft(ctx: Ctx) {
   const r = rid(ctx);
   const [cats, items] = await ctx.db.batch([
     ctx.db.prepare(`SELECT id, name, description, position, visible FROM categories WHERE restaurant_id = ? ORDER BY position, created_at`).bind(r),
-    ctx.db.prepare(`SELECT id, category_id, name, description, price, image_id, position, sold_out, visible FROM items WHERE restaurant_id = ? ORDER BY position, created_at`).bind(r),
+    ctx.db.prepare(`SELECT id, category_id, name, description, price, variants, image_id, position, sold_out, visible FROM items WHERE restaurant_id = ? ORDER BY position, created_at`).bind(r),
   ]);
   const byCat = new Map<string, ItemRow[]>();
   for (const it of items.results as unknown as ItemRow[]) {
@@ -84,7 +84,7 @@ export async function getDraft(ctx: Ctx) {
   return (cats.results as unknown as CategoryRow[]).map((c) => ({
     id: c.id, name: c.name, description: c.description, visible: !!c.visible,
     items: (byCat.get(c.id) ?? []).map((i) => ({
-      id: i.id, category_id: i.category_id, name: i.name, description: i.description, price: i.price, image_id: i.image_id, sold_out: !!i.sold_out, visible: !!i.visible,
+      id: i.id, category_id: i.category_id, name: i.name, description: i.description, price: i.price, variants: parseVariants(i.variants), image_id: i.image_id, sold_out: !!i.sold_out, visible: !!i.visible,
     })),
   }));
 }
@@ -140,7 +140,7 @@ export async function reorderCategories(ctx: Ctx, body: unknown) {
   return { ok: true };
 }
 
-// ───────────── Platos ─────────────
+// ───────────── Productos ─────────────
 async function assertCategory(ctx: Ctx, categoryId: string) {
   const ok = await ctx.db.prepare(`SELECT 1 FROM categories WHERE id = ? AND restaurant_id = ?`).bind(categoryId, rid(ctx)).first();
   if (!ok) throw new AppError("VALIDATION", "La categoría no existe", { fields: { category_id: "Elige una categoría" } });
@@ -153,14 +153,16 @@ export async function createItem(ctx: Ctx, body: unknown) {
   await assertImageOwned(ctx, input.image_id);
   const stats = await ctx.db.prepare(`SELECT (SELECT COUNT(*) FROM items WHERE restaurant_id = ?) AS n, (SELECT COALESCE(MAX(position), -1) FROM items WHERE category_id = ?) AS maxp`)
     .bind(r, input.category_id).first<{ n: number; maxp: number }>();
-  if ((stats?.n ?? 0) >= MAX_ITEMS) throw new AppError("VALIDATION", `Máximo técnico de ${MAX_ITEMS} platos por carta`);
+  if ((stats?.n ?? 0) >= MAX_ITEMS) throw new AppError("VALIDATION", `Máximo técnico de ${MAX_ITEMS} productos por carta`);
   const id = newId("itm", 12);
   const n = iso(ctx.now);
+  // Con tamaños, el precio único no se usa: se guarda vacío para que no haya dos fuentes de verdad.
+  if (input.variants.length) input.price = null;
   await ctx.db.batch([
-    ctx.db.prepare(`INSERT INTO items (id, restaurant_id, category_id, name, description, price, image_id, position, sold_out, visible, created_at, updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
-      .bind(id, r, input.category_id, input.name, input.description, input.price, input.image_id, (stats?.maxp ?? -1) + 1, input.sold_out ? 1 : 0, input.visible ? 1 : 0, n, n),
-    touch(ctx), auditStmt(ctx, "item", id, "create", { name: input.name, price: input.price }),
+    ctx.db.prepare(`INSERT INTO items (id, restaurant_id, category_id, name, description, price, variants, image_id, position, sold_out, visible, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .bind(id, r, input.category_id, input.name, input.description, input.price, JSON.stringify(input.variants), input.image_id, (stats?.maxp ?? -1) + 1, input.sold_out ? 1 : 0, input.visible ? 1 : 0, n, n),
+    touch(ctx), auditStmt(ctx, "item", id, "create", { name: input.name, price: input.price, variants: input.variants }),
   ]);
   return { id, ...input };
 }
@@ -168,7 +170,7 @@ export async function createItem(ctx: Ctx, body: unknown) {
 export async function updateItem(ctx: Ctx, id: string, body: unknown) {
   const input = parse(itemInput.partial(), body);
   const cur = await ctx.db.prepare(`SELECT * FROM items WHERE id = ? AND restaurant_id = ?`).bind(id, rid(ctx)).first<ItemRow>();
-  if (!cur) notFound("Plato");
+  if (!cur) notFound("Producto");
   if (input.category_id && input.category_id !== cur.category_id) await assertCategory(ctx, input.category_id);
   if (input.image_id) await assertImageOwned(ctx, input.image_id);
   const next = {
@@ -176,16 +178,19 @@ export async function updateItem(ctx: Ctx, id: string, body: unknown) {
     name: input.name ?? cur.name,
     description: input.description ?? cur.description,
     price: input.price !== undefined ? input.price : cur.price,
+    variants: input.variants !== undefined ? input.variants : parseVariants(cur.variants),
     image_id: input.image_id !== undefined ? input.image_id : cur.image_id,
     sold_out: input.sold_out ?? !!cur.sold_out,
     visible: input.visible ?? !!cur.visible,
   };
+  if (next.variants.length) next.price = null;
   const changes: Record<string, unknown> = {};
-  if (input.price !== undefined && input.price !== cur.price) changes.price = { from: cur.price, to: input.price };
+  if (next.price !== cur.price) changes.price = { from: cur.price, to: next.price };
+  if (input.variants !== undefined && JSON.stringify(input.variants) !== JSON.stringify(parseVariants(cur.variants))) changes.variants = { from: parseVariants(cur.variants), to: input.variants };
   if (input.sold_out !== undefined && input.sold_out !== !!cur.sold_out) changes.sold_out = input.sold_out;
   await ctx.db.batch([
-    ctx.db.prepare(`UPDATE items SET category_id = ?, name = ?, description = ?, price = ?, image_id = ?, sold_out = ?, visible = ?, updated_at = ? WHERE id = ? AND restaurant_id = ?`)
-      .bind(next.category_id, next.name, next.description, next.price, next.image_id, next.sold_out ? 1 : 0, next.visible ? 1 : 0, iso(ctx.now), id, rid(ctx)),
+    ctx.db.prepare(`UPDATE items SET category_id = ?, name = ?, description = ?, price = ?, variants = ?, image_id = ?, sold_out = ?, visible = ?, updated_at = ? WHERE id = ? AND restaurant_id = ?`)
+      .bind(next.category_id, next.name, next.description, next.price, JSON.stringify(next.variants), next.image_id, next.sold_out ? 1 : 0, next.visible ? 1 : 0, iso(ctx.now), id, rid(ctx)),
     touch(ctx), auditStmt(ctx, "item", id, "update", { fields: Object.keys(input), ...changes }),
   ]);
   return { id, ...next };
@@ -196,7 +201,7 @@ export async function deleteItem(ctx: Ctx, id: string) {
     ctx.db.prepare(`DELETE FROM items WHERE id = ? AND restaurant_id = ?`).bind(id, rid(ctx)),
     touch(ctx), auditStmt(ctx, "item", id, "delete"),
   ]);
-  if (res[0].meta.changes !== 1) notFound("Plato");
+  if (res[0].meta.changes !== 1) notFound("Producto");
   return { ok: true };
 }
 
@@ -267,7 +272,7 @@ export async function buildSnapshot(ctx: Ctx, r?: RestaurantRow): Promise<MenuSn
     hide_branding: !!rest.hide_branding && rest.plan === "premium" && rest.status === "active",
     categories: draft.filter((c) => c.visible).map((c) => ({
       id: c.id, name: c.name, description: c.description,
-      items: c.items.filter((i) => i.visible).map((i) => ({ id: i.id, name: i.name, description: i.description, price: i.price, image: i.image_id, sold_out: i.sold_out })),
+      items: c.items.filter((i) => i.visible).map((i) => ({ id: i.id, name: i.name, description: i.description, price: i.price, variants: i.variants, image: i.image_id, sold_out: i.sold_out })),
     })),
   };
 }
@@ -325,7 +330,7 @@ export async function exportMenu(ctx: Ctx) {
       name: c.name, description: c.description, visible: c.visible,
       items: c.items.map((i) => {
         if (i.image_id) images.add(i.image_id);
-        return { name: i.name, description: i.description, price: i.price, image: i.image_id, sold_out: i.sold_out, visible: i.visible };
+        return { name: i.name, description: i.description, price: i.price, variants: i.variants, image: i.image_id, sold_out: i.sold_out, visible: i.visible };
       }),
     })),
     image_ids: [...images],
@@ -341,7 +346,7 @@ export async function importMenu(ctx: Ctx, body: unknown) {
   const doc = parse(importDocSchema, body);
   const r = await getRestaurant(ctx);
   const totalItems = doc.categories.reduce((s, c) => s + c.items.length, 0);
-  if (totalItems > MAX_ITEMS) throw new AppError("VALIDATION", `El archivo tiene más de ${MAX_ITEMS} platos`);
+  if (totalItems > MAX_ITEMS) throw new AppError("VALIDATION", `El archivo tiene más de ${MAX_ITEMS} productos`);
   const referenced = new Set<string>();
   if (doc.restaurant.logo) referenced.add(doc.restaurant.logo);
   for (const c of doc.categories) for (const i of c.items) if (i.image) referenced.add(i.image);
@@ -370,8 +375,8 @@ export async function importMenu(ctx: Ctx, body: unknown) {
     stmts.push(ctx.db.prepare(`INSERT INTO categories (id, restaurant_id, name, description, position, visible, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`)
       .bind(cid, r.id, c.name, c.description, ci, c.visible ? 1 : 0, n, n));
     c.items.forEach((i, ii) => {
-      stmts.push(ctx.db.prepare(`INSERT INTO items (id, restaurant_id, category_id, name, description, price, image_id, position, sold_out, visible, created_at, updated_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(newId("itm", 12), r.id, cid, i.name, i.description, i.price, img(i.image), ii, i.sold_out ? 1 : 0, i.visible ? 1 : 0, n, n));
+      stmts.push(ctx.db.prepare(`INSERT INTO items (id, restaurant_id, category_id, name, description, price, variants, image_id, position, sold_out, visible, created_at, updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(newId("itm", 12), r.id, cid, i.name, i.description, i.variants.length ? null : i.price, JSON.stringify(i.variants), img(i.image), ii, i.sold_out ? 1 : 0, i.visible ? 1 : 0, n, n));
     });
   });
   stmts.push(auditStmt(ctx, "restaurant", r.id, "import", { categories: doc.categories.length, items: totalItems }));

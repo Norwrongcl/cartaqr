@@ -9,7 +9,7 @@
 //   https://APP_HOST/c/<slug>            → carta (URL de prueba)
 //   https://carta.pepito.cl/             → carta (Cloudflare for SaaS: custom hostname → este Worker)
 import { Hono, type Context } from "hono";
-import { AppError, type Ctx, type Env, edition, isLocalHost } from "./core";
+import { AppError, type Ctx, type Env, edition, isLocalHost, sha256 } from "./core";
 import { ensureSchema } from "./schema";
 import { checkCsrf, createSession, devLoginUser, getSession, revokeSession, sessionCookie, userActor, type SessionUser } from "./auth/auth";
 import {
@@ -51,17 +51,17 @@ async function publicMenu(env: Env, req: Request, restaurantId: string | null, o
   if (!restaurantId) return renderNotice("Carta en preparación", "Este local todavía no publica su carta. Vuelve pronto.", 404);
   const r = await env.DB.prepare(`SELECT status, plan, public_url FROM restaurants WHERE id = ?`).bind(restaurantId).first<{ status: string; plan: string; public_url: string | null }>();
   if (!r || (r.plan === "premium" && r.status !== "active")) return renderNotice("Carta no disponible", "Esta carta no está disponible en este momento.", 404);
-  const etagBase = `"v`;
   const pub = await menu.loadPublished(env.DB, restaurantId);
   if (!pub) return renderNotice("Carta en preparación", "Este local todavía no publica su carta. Vuelve pronto.", 404);
-  const etag = `${etagBase}${pub.version}-${opts.imageBase.length}"`;
-  // Siempre se revalida (los cambios de precio se ven al instante), pero sin volver a descargar si no cambió.
-  const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate", etag, "x-content-type-options": "nosniff" };
-  if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
   const html = renderMenu(pub.snap, {
     imageBase: opts.imageBase, productUrl: productUrl(env), allowHideBranding: edition(env) === "premium",
     canonical: opts.canonical ?? r.public_url,
   });
+  // La huella sale del HTML final: cambia al publicar y también cuando una actualización de CartaQR cambia el diseño.
+  const etag = `"${(await sha256(html)).slice(0, 20)}"`;
+  // Siempre se revalida (los cambios de precio se ven al instante), pero sin volver a descargar si no cambió.
+  const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate", etag, "x-content-type-options": "nosniff" };
+  if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
   return new Response(html, { headers });
 }
 

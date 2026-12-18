@@ -16,7 +16,8 @@ export interface Me {
   plan: { edition: string; price_clp: number; contact_email: string; contact_whatsapp: string; product_url: string };
   test_url: string | null;
 }
-export interface Item { id: string; category_id: string; name: string; description: string; price: number | null; image_id: string | null; sold_out: boolean; visible: boolean }
+export interface Variant { label: string; price: number }
+export interface Item { id: string; category_id: string; name: string; description: string; price: number | null; variants: Variant[]; image_id: string | null; sold_out: boolean; visible: boolean }
 export interface Category { id: string; name: string; description: string; visible: boolean; items: Item[] }
 
 export const useMe = () => useQuery<Me>({ queryKey: ["me"], queryFn: () => get("/api/me"), retry: false, staleTime: 30_000 });

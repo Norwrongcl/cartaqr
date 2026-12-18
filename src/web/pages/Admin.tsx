@@ -54,7 +54,7 @@ function Restaurants() {
             <td><strong>{r.name}</strong><div className="tiny muted">Alta {formatDateTime(r.created_at)}</div></td>
             <td>{r.owner_email}<div className="tiny muted">Último ingreso {formatDateTime(r.last_login_at)}</div></td>
             <td><span className={`badge ${r.status === "active" ? "ok" : r.status === "pending" ? "warn" : "bad"}`}>{r.status === "active" ? "Activo" : r.status === "pending" ? "Pendiente" : "Suspendido"}</span>{r.paid_until && <div className="tiny muted">Pagado hasta {r.paid_until}</div>}</td>
-            <td>{r.items} platos<div className="tiny"><a href={`/c/${r.slug}`} target="_blank" rel="noopener">{r.published_version ? `v${r.published_version}` : "sin publicar"}</a></div></td>
+            <td>{r.items} productos<div className="tiny"><a href={`/c/${r.slug}`} target="_blank" rel="noopener">{r.published_version ? `v${r.published_version}` : "sin publicar"}</a></div></td>
             <td className="small">{r.public_url ?? "—"}{r.public_url && <div className="tiny muted">{r.public_url_ready_at ? "verificado" : "sin verificar"}</div>}</td>
             <td><div className="row"><button className="btn btn-sm" onClick={() => setEdit(r)}>Plan</button><button className="btn btn-sm btn-ghost" onClick={() => reset(r)}>Enlace de acceso</button></div></td>
           </tr>

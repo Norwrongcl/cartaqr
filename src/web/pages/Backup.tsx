@@ -1,4 +1,4 @@
-// Exportar e importar la carta completa (categorías, platos, fotos y personalización).
+// Exportar e importar la carta completa (categorías, productos, fotos y personalización).
 // Sirve como respaldo y para pasar de Community a Premium sin cargar la carta de nuevo.
 import { useRef, useState } from "react";
 import { Icon } from "../components/icons";
@@ -18,7 +18,7 @@ export function Backup() {
     setProgress({ label: "Preparando archivo…", done: 0, total: 1 });
     try {
       const r = await exportToFile((done, total) => setProgress({ label: "Incluyendo fotos…", done, total }));
-      toast(`Descargado ${r.name}: ${r.categories} categorías, ${r.items} platos y ${r.images} fotos.`);
+      toast(`Descargado ${r.name}: ${r.categories} categorías, ${r.items} productos y ${r.images} fotos.`);
     } catch (e) { toast(errMsg(e), "error"); } finally { setProgress(null); }
   };
   const pick = async (f?: File) => {
@@ -32,7 +32,7 @@ export function Backup() {
     try {
       const r = await importFromDoc(doc, (done, total) => setProgress({ label: "Subiendo fotos…", done, total }));
       await refresh();
-      toast(`Importado: ${r.categories} categorías y ${r.items} platos${r.missing_images ? ` (${r.missing_images} fotos no se pudieron cargar)` : ""}. Revisa la vista previa y publica.`);
+      toast(`Importado: ${r.categories} categorías y ${r.items} productos${r.missing_images ? ` (${r.missing_images} fotos no se pudieron cargar)` : ""}. Revisa la vista previa y publica.`);
     } catch (e) { toast(errMsg(e), "error"); } finally { setProgress(null); }
   };
   const count = (d: NonNullable<typeof pending>) => d.categories.reduce((s, c) => s + c.items.length, 0);
@@ -40,7 +40,7 @@ export function Backup() {
 
   return (
     <>
-      <div className="page-head"><h1>Exportar e importar</h1><p className="muted small">Un solo archivo con toda tu carta: categorías, platos, precios, fotos, logo, tipografía y colores.</p></div>
+      <div className="page-head"><h1>Exportar e importar</h1><p className="muted small">Un solo archivo con toda tu carta: categorías, productos, precios, fotos, logo, tipografía y colores.</p></div>
       {progress && (
         <div className="card stack-sm" role="status" aria-live="polite">
           <span className="small">{progress.label} {progress.total > 1 && `${progress.done}/${progress.total}`}</span>
@@ -67,7 +67,7 @@ export function Backup() {
       </section>
       {pending && (
         <Confirm title="Reemplazar la carta en edición" confirmLabel="Importar" onClose={() => setPending(null)} onConfirm={doImport}
-          message={<div className="stack-sm"><p>El archivo trae <strong>{pending.restaurant.name}</strong>: {pending.categories.length} categorías, {count(pending)} platos y {Object.keys(pending.images ?? {}).length} fotos{pending.source?.edition ? ` (desde ${pending.source.edition === "community" ? "Community" : "Premium"})` : ""}.</p><p>Tu carta en edición se reemplazará. Lo ya publicado no cambia hasta que vuelvas a publicar.</p></div>} />
+          message={<div className="stack-sm"><p>El archivo trae <strong>{pending.restaurant.name}</strong>: {pending.categories.length} categorías, {count(pending)} productos y {Object.keys(pending.images ?? {}).length} fotos{pending.source?.edition ? ` (desde ${pending.source.edition === "community" ? "Community" : "Premium"})` : ""}.</p><p>Tu carta en edición se reemplazará. Lo ya publicado no cambia hasta que vuelvas a publicar.</p></div>} />
       )}
     </>
   );

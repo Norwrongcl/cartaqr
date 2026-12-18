@@ -23,7 +23,9 @@ Las dos versiones son **el mismo código**: el modelo de carta, el editor y la v
 ## Funciones
 
 - **Panel privado** (móvil primero): nombre, logo, frase, datos de contacto, tipografía (6 opciones sin descargas externas), colores con combinaciones listas y aviso de contraste.
-- **Categorías y platos**: nombre, descripción, precio CLP entero, foto, orden (flechas accesibles), visible/oculto y **agotado sin borrarlo**. Sin tope comercial (límite técnico de 2.000 platos por carta).
+- **Categorías y productos**: nombre, descripción, precio CLP entero, foto, orden (flechas accesibles), visible/oculto y **agotado sin borrarlo**. Sin tope comercial (límite técnico de 2.000 productos por carta).
+- **Tamaños o variantes**: cada producto puede tener precio único o hasta 6 tamaños con precio propio (Chico/Mediano/Grande, Simple/Doble, Individual/Familiar…, con plantillas). Si todos los productos de una categoría comparten los tamaños, la carta los muestra como tabla de cafetería, con una columna por tamaño; si no, como etiquetas en cada producto.
+- **Carta a todo el ancho**: una columna en el celular; en pantallas grandes, tarjetas en 2–3 columnas y tablas de tamaños divididas en dos. La vista previa del panel alterna entre «Celular» y «Computador».
 - **Fotos**: el navegador las reduce (máx. 1.200 px, WebP/JPEG, normalmente 15–200 KB) y se guardan en D1. Sin R2 ni tarjeta.
 - **Vista previa y «Publicar»**: cada publicación es una instantánea inmutable. Los comensales solo ven lo publicado, siempre en la misma dirección.
 - **Carta pública**: HTML generado en el Worker, sin JavaScript, CSS en línea, una consulta a D1, `ETag` (304 si no cambió) y fotos con caché inmutable. Abre sin iniciar sesión.
@@ -70,7 +72,7 @@ npm test            # 39 pruebas de punta a punta contra D1 local real
 npm run build
 ```
 
-Las pruebas cubren: instalación con clave, crear carta, publicar, abrir la URL del QR sin sesión, **cambiar un precio sin cambiar el enlace** (el precio nuevo no aparece hasta publicar), agotado y oculto, `ETag`/304, dominio propio, verificación de conexión, modo `pepito.cl/carta` con el resto del sitio pasando al hosting original (incluidos `/cartagena` y `/carta-de-vinos`), registro y activación Premium, **aislamiento entre restaurantes** (editar, borrar, mover, reordenar, usar fotos o reclamar el dominio de otro local), firma ocultable solo en Premium activo, cotizaciones, enlaces de restablecimiento y **exportar desde Community → importar en Premium** con fotos.
+Las pruebas cubren: instalación con clave, crear carta, publicar, abrir la URL del QR sin sesión, **cambiar un precio sin cambiar el enlace** (el precio nuevo no aparece hasta publicar), agotado y oculto, tamaños (validación, tabla vs. etiquetas, volver a precio único, importar archivos v1), `ETag`/304, dominio propio, verificación de conexión, modo `pepito.cl/carta` con el resto del sitio pasando al hosting original (incluidos `/cartagena` y `/carta-de-vinos`), registro y activación Premium, **aislamiento entre restaurantes** (editar, borrar, mover, reordenar, usar fotos o reclamar el dominio de otro local), firma ocultable solo en Premium activo, cotizaciones, enlaces de restablecimiento y **exportar desde Community → importar en Premium** con fotos.
 
 ## Documentación
 

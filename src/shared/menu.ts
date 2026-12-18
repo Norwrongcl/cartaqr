@@ -78,18 +78,55 @@ export const categoryInput = z.object({
   visible: z.boolean().default(true),
 });
 
+// Tamaños o variantes con precio propio (Chico/Mediano/Grande, Simple/Doble, Vaso/Jarra…).
+// Si un producto tiene tamaños, su precio único queda vacío y se muestran los precios de cada tamaño.
+export const MAX_VARIANTS = 6;
+export const VARIANT_PRESETS: string[][] = [
+  ["Chico", "Mediano", "Grande"],
+  ["Simple", "Doble"],
+  ["Individual", "Familiar"],
+  ["Vaso", "Jarra"],
+  ["Copa", "Botella"],
+];
+export interface Variant { label: string; price: number }
+export const variantsSchema = z
+  .array(z.object({
+    label: text(24).min(1, "Escribe el nombre de cada tamaño"),
+    price: priceSchema.refine((v) => v !== null, "Escribe el precio de cada tamaño"),
+  }))
+  .max(MAX_VARIANTS, `Máximo ${MAX_VARIANTS} tamaños por producto`)
+  .superRefine((list, ctx) => {
+    const seen = new Set<string>();
+    for (const v of list) {
+      const k = v.label.toLocaleLowerCase("es-CL");
+      if (seen.has(k)) ctx.addIssue({ code: "custom", message: `El tamaño «${v.label}» está repetido` });
+      seen.add(k);
+    }
+  })
+  .transform((list) => list as Variant[]);
+
+/** Lee la columna JSON de la base sin romper la carta si viniera dañada. */
+export function parseVariants(raw: unknown): Variant[] {
+  try {
+    const v = typeof raw === "string" ? JSON.parse(raw || "[]") : raw;
+    const r = variantsSchema.safeParse(v ?? []);
+    return r.success ? r.data : [];
+  } catch { return []; }
+}
+
 export const itemInput = z.object({
   category_id: z.string().min(1).max(40),
-  name: text(80).min(1, "Escribe el nombre del plato"),
+  name: text(80).min(1, "Escribe el nombre del producto"),
   description: optText(400),
   price: priceSchema.default(null),
+  variants: variantsSchema.default([]),
   image_id: imageId.default(null),
   sold_out: z.boolean().default(false),
   visible: z.boolean().default(true),
 });
 
 // ───────────── Instantánea publicada (lo que ve el comensal) ─────────────
-export interface PublicItem { id: string; name: string; description: string; price: number | null; image: string | null; sold_out: boolean }
+export interface PublicItem { id: string; name: string; description: string; price: number | null; variants?: Variant[]; image: string | null; sold_out: boolean }
 export interface PublicCategory { id: string; name: string; description: string; items: PublicItem[] }
 export interface MenuSnapshot {
   restaurant_id: string;
@@ -103,12 +140,14 @@ export interface MenuSnapshot {
 
 // ───────────── Archivo de exportación (Community ⇄ Premium) ─────────────
 export const EXPORT_FORMAT = "cartaqr-menu";
-export const EXPORT_VERSION = 1;
+/** v2 agrega `variants` (tamaños). Se siguen importando archivos v1. */
+export const EXPORT_VERSION = 2;
 
 export const exportItemSchema = z.object({
   name: text(80).min(1),
   description: optText(400),
   price: priceSchema.default(null),
+  variants: variantsSchema.default([]),
   image: z.string().max(64).nullable().default(null),
   sold_out: z.boolean().default(false),
   visible: z.boolean().default(true),

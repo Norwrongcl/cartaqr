@@ -26,7 +26,7 @@ export function QrPage() {
 
   return (
     <>
-      <div className="page-head"><h1>Código QR</h1><p className="muted small">El QR apunta a una dirección fija. Cambia precios y platos cuando quieras: el QR impreso sigue funcionando.</p></div>
+      <div className="page-head"><h1>Código QR</h1><p className="muted small">El QR apunta a una dirección fija. Cambia precios y productos cuando quieras: el QR impreso sigue funcionando.</p></div>
       {definitive ? (
         <div className="notice ok"><Icon name="check" size={22} /><span><strong>QR definitivo, listo para imprimir.</strong> Apunta a {r.public_url}.</span></div>
       ) : (

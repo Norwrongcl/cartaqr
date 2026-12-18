@@ -174,6 +174,11 @@ CREATE TABLE IF NOT EXISTS audit_events (
 CREATE INDEX IF NOT EXISTS idx_audit_restaurant ON audit_events(restaurant_id, created_at);
 `,
   },
+  {
+    // Tamaños o variantes por producto: JSON [{label, price}]. Vacío = precio único.
+    id: "0002_item_variants",
+    sql: `ALTER TABLE items ADD COLUMN variants TEXT NOT NULL DEFAULT '[]'`,
+  },
 ];
 
 function statements(sql: string) {

@@ -16,11 +16,11 @@ export function Plan() {
         <div className="page-head"><h1>Plan</h1></div>
         <section className="card stack">
           <div className="row between"><h2>CartaQR Community</h2><span className="badge ok">Gratis</span></div>
-          <p className="small">Tu carta corre en tu propia cuenta de Cloudflare, con platos ilimitados. Incluye la firma «Desarrollado por TrustTech Solutions» al pie.</p>
+          <p className="small">Tu carta corre en tu propia cuenta de Cloudflare, con productos ilimitados. Incluye la firma «Desarrollado por TrustTech Solutions» al pie.</p>
         </section>
         <section className="card stack">
           <h2>¿Prefieres no administrar Cloudflare?</h2>
-          <p className="small">Con <strong>CartaQR Premium</strong> ({formatCLP(plan.price_clp)} al mes) nosotros alojamos y mantenemos tu carta, puedes ocultar la firma y pedir una carta a medida. Te llevas todo con «Exportar e importar», sin volver a cargar platos.</p>
+          <p className="small">Con <strong>CartaQR Premium</strong> ({formatCLP(plan.price_clp)} al mes) nosotros alojamos y mantenemos tu carta, puedes ocultar la firma y pedir una carta a medida. Te llevas todo con «Exportar e importar», sin volver a cargar productos.</p>
           <a className="btn btn-primary" href={plan.product_url} target="_blank" rel="noopener"><Icon name="external" />Conocer Premium</a>
         </section>
       </>
@@ -87,7 +87,7 @@ function QuoteForm({ defaultEmail, defaultName }: { defaultEmail: string; defaul
             <Field label="Teléfono (opcional)">{(p) => <input {...p} className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />}</Field>
           </div>
           <Field label="Correo">{(p) => <input {...p} className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
-          <Field label="¿Qué necesitas?">{(p) => <textarea {...p} className="input" value={f.message} maxLength={2000} onChange={(e) => setF({ ...f, message: e.target.value })} placeholder="Ej.: carta en español e inglés, con fotos de cada plato…" />}</Field>
+          <Field label="¿Qué necesitas?">{(p) => <textarea {...p} className="input" value={f.message} maxLength={2000} onChange={(e) => setF({ ...f, message: e.target.value })} placeholder="Ej.: carta en español e inglés, con fotos de cada producto…" />}</Field>
           <button className="btn btn-dark" disabled={busy}>{busy ? "Enviando…" : "Solicitar cotización"}</button>
         </form>
       )}
